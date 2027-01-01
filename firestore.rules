@@ -2,14 +2,13 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
     function signedIn() { return request.auth != null; }
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
     function mine() { return signedIn() && resource.data.owner == request.auth.uid; }
-    function isLandlord() {
-      return signedIn() && get(/databases/$(db)/documents/profiles/$(request.auth.uid)).data.role == 'landlord';
-    }
+    function role() { return get(/databases/$(db)/documents/profiles/$(request.auth.uid)).data.role; }
     function str(v, n) { return v is string && v.size() <= n; }
 
     match /profiles/{uid} {
-      allow read: if signedIn() && request.auth.uid == uid;
+      allow read, delete: if signedIn() && request.auth.uid == uid;
       allow create: if signedIn() && request.auth.uid == uid
         && request.resource.data.role in ['student', 'seeker', 'landlord']
         && str(request.resource.data.name, 60);
@@ -17,28 +16,39 @@ service cloud.firestore {
 
     // Only you (in the Firebase console) can set approved to true.
     match /listings/{id} {
-      allow read: if signedIn() && (resource.data.approved == true || resource.data.owner == request.auth.uid);
-      allow create: if isLandlord()
+      allow read: if mine() || (verified() && resource.data.approved == true
+        && ('public' in resource.data.vis || role() == 'student'));
+      allow create: if verified() && role() == 'landlord'
         && request.resource.data.owner == request.auth.uid
         && request.resource.data.approved == false
+        && request.resource.data.vis is list
         && str(request.resource.data.name, 60)
         && str(request.resource.data.details, 300)
         && str(request.resource.data.whatsapp, 16)
         && request.resource.data.price is int && request.resource.data.price > 0
+        && request.resource.data.created is int
         && request.resource.data.photos is list && request.resource.data.photos.size() <= 3;
       allow update: if mine()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rooms', 'unlimited'])
-        && request.resource.data.rooms is int && request.resource.data.rooms >= 0;
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rooms', 'unlimited', 'price'])
+        && request.resource.data.price is int && request.resource.data.price > 0
+        && (request.resource.data.rooms == null || (request.resource.data.rooms is int && request.resource.data.rooms >= 0));
       allow delete: if mine();
     }
 
+    // Room requests carry phone numbers: only landlords you add to "verified" can read them.
     match /requests/{id} {
-      allow read: if mine() || isLandlord();
-      allow create: if signedIn()
+      allow read: if mine() || (verified() && role() == 'landlord'
+        && exists(/databases/$(db)/documents/verified/$(request.auth.uid)));
+      allow create: if verified()
         && request.resource.data.owner == request.auth.uid
         && str(request.resource.data.name, 60) && str(request.resource.data.where, 80)
         && str(request.resource.data.note, 160) && str(request.resource.data.whatsapp, 16);
       allow delete: if mine();
+    }
+
+    match /reports/{id} {
+      allow create: if verified() && request.resource.data.by == request.auth.uid
+        && str(request.resource.data.reason, 200) && str(request.resource.data.listing, 60);
     }
   }
 }

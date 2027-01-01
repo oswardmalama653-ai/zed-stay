@@ -1,0 +1,4 @@
+{"indexes":[
+{"collectionGroup":"listings","queryScope":"COLLECTION","fields":[{"fieldPath":"approved","order":"ASCENDING"},{"fieldPath":"created","order":"DESCENDING"}]},
+{"collectionGroup":"listings","queryScope":"COLLECTION","fields":[{"fieldPath":"approved","order":"ASCENDING"},{"fieldPath":"vis","arrayConfig":"CONTAINS"},{"fieldPath":"created","order":"DESCENDING"}]}
+],"fieldOverrides":[]}

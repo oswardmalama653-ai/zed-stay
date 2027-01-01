@@ -51,6 +51,9 @@ section{margin-top:14px}p{margin:6px 0}
 <p id="demo" hidden><span class="tag">Demo</span> Accounts and listings stay on this device. Nothing is sent or charged.</p>
 <p id="msg" role="status"></p>
 
+<section id="vbox" class="box" hidden><h2>Confirm your email</h2><p>We sent a link to <b id="vmail"></b>. Open it (check spam too), then press the button.</p>
+<div class="row"><button class="solid" id="vok">I have confirmed</button><button type="button" id="vre">Send again</button><button type="button" id="vout">Sign out</button></div></section>
+
 <section id="auth" class="box" hidden>
 <h2>Create your account</h2>
 <form id="af" class="grid" style="margin-top:10px">
@@ -67,11 +70,13 @@ section{margin-top:14px}p{margin:6px 0}
 <p id="sfee" style="grid-column:1/-1;font-weight:600" hidden></p>
 <div class="row"><button class="solid" id="su">Create account</button><button type="button" id="si" data-live>I have an account: sign in</button><button type="button" id="rp" data-live>Forgot password</button></div>
 </form>
-<p class="mute">Landlords’ numbers appear on their listings so students can contact them. A student’s number is not shown to others.</p>
+<p class="mute">Landlords’ numbers appear on their listings so students can contact them. A student’s number is shown only if they post a room request, and only to landlords verified by ZED STAY.</p>
+<p class="mute">We store your name, phone, WhatsApp and email to run your account. You can delete your account and data at any time. Never pay a deposit before you have seen the room.</p>
 </section>
 
 <datalist id="al"></datalist><datalist id="ul"></datalist><datalist id="tl"></datalist><datalist id="ul2"></datalist><datalist id="tl2"></datalist>
 <div id="app" hidden>
+
 <div class="row" id="tabs"><button data-t="find" aria-pressed="true">Find a place</button><button data-t="add" id="addtab" aria-pressed="false">Upload my property</button><button data-t="want" id="wanttab" aria-pressed="false">I need a room</button><button data-t="safe" aria-pressed="false">Stay safe</button></div>
 
 <section id="find">
@@ -87,11 +92,13 @@ section{margin-top:14px}p{margin:6px 0}
 <fieldset class="checks" id="fa2"><legend>Must have</legend></fieldset>
 <label class="checks" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="fv" style="width:auto">Saved places only</label>
 </div>
+<p class="box" style="margin-top:12px"><b>Stay safe:</b> never send money before you have seen the room and met the owner. Use Report on anything suspicious.</p>
 <div class="box" id="tc" style="margin-top:12px" hidden><h2 style="font-size:18px" id="tch"></h2><div class="row" id="ucs" style="margin-top:8px"></div></div>
 <div class="box" id="near" style="margin-top:12px"><h2 style="font-size:18px">Areas near you</h2><div class="row" id="areas" style="margin-top:8px"></div></div>
 <div class="box" style="margin-top:12px"><h2 style="font-size:18px">Map of this area</h2><p class="mute" id="area"></p>
 <div class="row" id="maps"></div><p class="mute">Hotels and lodges here:</p><div class="row" id="hotels"></div><iframe id="frame" title="Map of the search area" hidden loading="lazy" style="width:100%;height:320px;border:0;border-radius:8px;margin-top:10px"></iframe></div>
 <div id="list" class="cards"></div>
+<p><button type="button" id="more" hidden>Load more places</button></p>
 <h3 style="margin-top:18px">Owners you can contact</h3><div id="owners" class="cards"></div>
 </section>
 
@@ -140,6 +147,7 @@ section{margin-top:14px}p{margin:6px 0}
 <section id="safe" class="box" hidden><h2>Before you pay rent</h2><ul><li>See the room, or send someone you trust.</li><li>Ask for proof that the person may rent it out.</li><li>Get a written agreement and a receipt.</li><li>Never pay to "hold" a room you have not seen.</li></ul></section>
 </div>
 </main>
+<details id="delbox" class="box" style="margin:18px auto;max-width:1100px" hidden><summary>Delete my account</summary><p>This removes your account, listings and requests for good.</p><div class="row"><input id="dpw" type="password" placeholder="Your password" autocomplete="current-password" aria-label="Your password" style="max-width:220px"><button type="button" id="del">Delete everything</button></div></details>
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
@@ -262,10 +270,12 @@ function card(l,own){
   if(own){
    const n=el("input");n.type="number";n.min=0;n.max=5000;n.value=l.rooms??"";n.style.width="90px";n.setAttribute("aria-label","Empty rooms in "+l.name);
    const u=el("button","Update empty rooms");u.onclick=()=>{const v=n.value===""?NaN:Math.round(+n.value);if(!(v>=0&&v<=5000))return say("Enter a number of rooms from 0 to 5000.");run(async()=>{if(live){await db.collection("listings").doc(l.id).update({rooms:v,unlimited:false});await load()}else{mem=mem.map(x=>x.id===l.id?{...x,rooms:v,unlimited:false}:x);if(!store.set("zs2",mem))return say("This browser could not save the change.");rows=[...mem,...samples];render()}say("Empty rooms updated.")})};
+   if(live){const pi=el("input");pi.type="number";pi.min=1;pi.value=l.price;pi.style.width="110px";pi.setAttribute("aria-label","Price of "+l.name);const pb=el("button","Update price");pb.onclick=()=>{const v=Math.round(+pi.value);if(!(v>0))return say("Enter a price above 0.");run(async()=>{await db.collection("listings").doc(l.id).update({price:v});await load();say("Price updated.")})};r.append(pi,pb)}
    c.append(el("p","Visible to: "+(l.vis||["students"]).map(v=>v==="public"?"everyone else":"students").join(" and "),"mute"));r.append(n,u)}
   if(own){const b=el("button","Delete");let sure=false;b.onclick=()=>{if(!sure){sure=true;b.textContent="Tap again to delete";return}run(async()=>{if(live){await db.collection("listings").doc(l.id).delete()}else{mem=mem.filter(x=>x.id!==l.id);store.set("zs2",mem);delete memMedia[l.id];await idb("readwrite",s=>s.delete(l.id)).catch(()=>{})}await load()})};r.append(b)}
   else r.append(link("WhatsApp owner","https://wa.me/"+l.whatsapp.replace(/\D/g,"")+"?text="+encodeURIComponent("Hello, I saw "+l.name+" on ZED STAY ("+money(l.price,cn)+" per "+l.per+"). Is it still available?")));
  }
+ if(live&&!own&&!l.sample){const b=el("button","Report");b.onclick=()=>{const i=el("input");i.maxLength=200;i.placeholder="What is wrong?";i.setAttribute("aria-label","What is wrong with "+l.name);const go=el("button","Send report");go.onclick=()=>run(async()=>{const why=i.value.trim();if(!why)return say("Write what is wrong first.");await db.collection("reports").add({listing:l.id,by:me.id,reason:why,created:Date.now()});i.remove();go.remove();say("Report sent. Thank you.")});b.replaceWith(i,go)};r.append(b)}
  c.append(r);return c;
 }
 function renderWanted(){
@@ -274,7 +284,7 @@ function renderWanted(){
  $("wanted").replaceChildren(...(list.length?list.map(q=>{const c=el("article");c.append(el("h3",q.name+" · "+q.where),el("div","Up to "+money(q.budget,q.country),"price"),el("p",q.note,"mute"));
   if(ll)c.append(link("WhatsApp this person","https://wa.me/"+q.whatsapp.replace(/\D/g,"")+"?text="+encodeURIComponent("Hello "+q.name+", I saw your room request on ZED STAY.")));
   else{const b=el("button","Remove request");b.onclick=()=>run(async()=>{if(live){await db.collection("requests").doc(q.id).delete();await loadWants()}else store.set("zsw",store.get("zsw",[]).filter(x=>x.id!==q.id));renderWanted()});c.append(b)}
-  return c}):[el("p",ll?"No requests in this country yet.":"You have not posted a request.","mute")]));
+  return c}):[el("p",ll?(locked?"Room requests are shown after ZED STAY verifies you as a landlord.":"No requests in this country yet."):"You have not posted a request.","mute")]));
 }
 $("qf").onsubmit=e=>{e.preventDefault();run(async()=>{
  const q={owner:me.id,name:me.name.split(" ")[0],whatsapp:me.whatsapp,country:$("fc").value,where:$("qw").value.trim(),budget:+$("qb").value,note:$("qn").value.trim()};
@@ -282,13 +292,16 @@ $("qf").onsubmit=e=>{e.preventDefault();run(async()=>{
  else if(!store.set("zsw",[{...q,id:Date.now()},...store.get("zsw",[])]))return say("This browser could not save your request.");
  e.target.reset();renderWanted();say("Request posted for "+q.country+".")})};
 let wants=[];
-async function loadWants(){if(!live)return;const c=db.collection("requests");wants=docs(await(me.role==="landlord"?c:c.where("owner","==",me.id)).get())}
+async function loadWants(){if(!live)return;const c=db.collection("requests");locked=false;
+ if(me.role!=="landlord"){wants=docs(await c.where("owner","==",me.id).get());return}
+ try{wants=docs(await c.limit(100).get())}catch(e){if(e.code!=="permission-denied")throw e;wants=[];locked=true}}
+let locked=false;
 function setMode(m){
- mode=m;const gen=m==="general",k=$("fk").value;pick="";
+ if(live&&me&&me.role!=="student")m="general";mode=m;const gen=m==="general",k=$("fk").value;pick="";
  $("fk").replaceChildren();opts("fk",KINDS,"Any type");$("fk").value=[...$("fk").options].some(o=>o.value===k)?k:"";
  $("ful").hidden=gen;if(gen){$("fu").value="";if($("fs").value==="walk")$("fs").value=""}
  $("fs").querySelector("[value=walk]").hidden=gen;
- $("ms").setAttribute("aria-pressed",!gen);$("mg").setAttribute("aria-pressed",gen);
+ $("ms").hidden=!!(live&&me&&me.role!=="student");$("ms").setAttribute("aria-pressed",!gen);$("mg").setAttribute("aria-pressed",gen);
 }
 function render(){
  const gen=mode==="general";
@@ -315,22 +328,28 @@ function render(){
  const mine=me?(live?rows:mem).filter(l=>l.owner===me.id):[];
  $("mine").replaceChildren(...(mine.length?mine.map(l=>card(l,1)):[el("p","You have not uploaded a property yet.","mute")]));
 }
+let page=40;
 async function load(){
  if(!live){rows=[...mem,...samples];return render()}
- const c=db.collection("listings"),[a,b]=await Promise.all([c.where("approved","==",true).get(),c.where("owner","==",me.id).get()]);
+ const c=db.collection("listings");let q=c.where("approved","==",true);if(me.role!=="student")q=q.where("vis","array-contains","public");
+ const [a,b]=await Promise.all([q.orderBy("created","desc").limit(page).get(),c.where("owner","==",me.id).get()]);
+ $("more").hidden=a.docs.length<page;
  const all=new Map([...docs(a),...docs(b)].map(l=>[l.id,l]));
  rows=[...all.values()].sort((x,y)=>(y.created||0)-(x.created||0));render()}
 const tab=t=>{["find","add","want","safe"].forEach(x=>$(x).hidden=x!==t);document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t))};
 async function enter(user){
  me=user;if(me){const c=C[me.country]?me.country:"Zambia";$("fc").value=$("lc").value=c;$("fu").value=$("ft").value="";pick="";searchCountry();listingCountry();setMode(me.role==="seeker"?"general":"student");const h=me.home||"";
- showFee();const offer=me.role==="landlord"&&me.kinds&&me.kinds.length?me.kinds:KINDS;$("k").replaceChildren();opts("k",offer);if(me.role==="landlord"){$("vis").querySelector("[value=public]").checked=offer[0]!=="Boarding house";$("t").value=h;lists(c,"ul2","tl2",h)}if(h)$(townKey(h,c)?"ft":townOf(h,c)||/univers|college|üniversite/i.test(h)?"fu":"ft").value=h}$("auth").hidden=!!me;$("app").hidden=!me;$("out").hidden=!me;
+ showFee();const offer=me.role==="landlord"&&me.kinds&&me.kinds.length?me.kinds:KINDS;$("k").replaceChildren();opts("k",offer);if(me.role==="landlord"){$("vis").querySelector("[value=public]").checked=offer[0]!=="Boarding house";$("t").value=h;lists(c,"ul2","tl2",h)}if(h)$(townKey(h,c)?"ft":townOf(h,c)||/univers|college|üniversite/i.test(h)?"fu":"ft").value=h}$("auth").hidden=!!me;$("app").hidden=!me;$("out").hidden=!me;$("delbox").hidden=!(live&&me);$("vbox").hidden=true;page=40;
  $("who").textContent=me?"Signed in as "+[me.name,me.phone].filter(Boolean).join(" · "):"";
  if(me&&me.whatsapp){$("w").defaultValue=me.whatsapp}
  if(me){$("addtab").hidden=me.role!=="landlord";const ll=me.role==="landlord";$("wanttab").textContent=ll?"People looking":"I need a room";$("qf").hidden=ll;$("qt").textContent=ll?"People looking for a room":"My requests";await loadWants();renderWanted();tab("find");await load()}
 }
 async function run(fn){say("");try{await fn()}catch(e){say("That did not work: "+(e.message||e))}}
 async function session(){
- const u=auth.currentUser;if(!u)return enter(null);
+ const u=auth.currentUser;if(!u){$("vbox").hidden=true;return enter(null)}
+ await u.reload();
+ if(!auth.currentUser.emailVerified){$("auth").hidden=$("app").hidden=true;$("vbox").hidden=false;$("out").hidden=true;$("vmail").textContent=u.email;return}
+ await u.getIdToken(true);
  const d=await db.collection("profiles").doc(u.uid).get();
  if(!d.exists){$("auth").hidden=false;return say("Fill in your details and press Create account to finish setting up.")}
  await enter({id:u.uid,...d.data()});
@@ -348,12 +367,20 @@ $("af").onsubmit=e=>{e.preventDefault();run(async()=>{
  if(!em||(!auth.currentUser&&pw.length<8))return say("Enter your email and a password of at least 8 characters.");
  signingUp=true;
  try{
-  if(!auth.currentUser)await auth.createUserWithEmailAndPassword(em,pw);
+  if(!auth.currentUser){await auth.createUserWithEmailAndPassword(em,pw);await auth.currentUser.sendEmailVerification()}
   await db.collection("profiles").doc(auth.currentUser.uid).set({name,role,country,phone,whatsapp,email:em,home,kinds});
  }finally{signingUp=false}
  await session();
 })};
 let signingUp=false;
+$("vok").onclick=()=>run(async()=>{await session();if(!auth.currentUser.emailVerified)say("Not confirmed yet. Open the link in your email first.")});
+$("vre").onclick=()=>run(async()=>{await auth.currentUser.sendEmailVerification();say("Sent again.")});
+$("vout").onclick=()=>run(async()=>{await auth.signOut();$("vbox").hidden=true;$("af").reset();await enter(null)});
+$("more").onclick=()=>{page+=40;run(load)};
+$("del").onclick=()=>run(async()=>{const u=auth.currentUser,pw=$("dpw").value;if(!pw)return say("Type your password to confirm.");
+ await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,pw));
+ for(const n of ["listings","requests"])for(const d of (await db.collection(n).where("owner","==",u.uid).get()).docs)await db.collection(n).doc(d.id).delete();
+ await db.collection("profiles").doc(u.uid).delete();await u.delete();rows=[];wants=[];$("dpw").value="";$("af").reset();await enter(null);say("Your account was deleted.")});
 $("si").onclick=()=>run(async()=>{await auth.signInWithEmailAndPassword($("ae").value.trim(),$("ap").value);await session()});
 $("rp").onclick=()=>run(async()=>{const em=$("ae").value.trim();if(!em)return say("Type your email first.");await auth.sendPasswordResetEmail(em);say("If that email has an account, a reset link has been sent.")});
 $("out").onclick=()=>run(async()=>{if(live){await auth.signOut();rows=[];wants=[]}else store.set("zsme",null);$("af").reset();await enter(null)});
