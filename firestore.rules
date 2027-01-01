@@ -23,7 +23,7 @@ service cloud.firestore {
         && request.resource.data.approved == false
         // "checked" and "featured" are left out on purpose: only you can add them in the console
         && request.resource.data.keys().hasOnly(['name', 'kind', 'owner', 'owner_name', 'phone', 'uni', 'town',
-          'country', 'area', 'price', 'per', 'whatsapp', 'details', 'lat', 'lng', 'gender', 'rooms', 'unlimited',
+          'country', 'area', 'price', 'per', 'details', 'lat', 'lng', 'gender', 'rooms', 'unlimited',
           'vis', 'walk', 'amen', 'video_url', 'photos', 'approved', 'created'])
         && str(request.resource.data.town, 60) && str(request.resource.data.area, 60)
         && str(request.resource.data.uni, 120) && str(request.resource.data.kind, 30)
@@ -32,7 +32,6 @@ service cloud.firestore {
         && request.resource.data.vis is list
         && str(request.resource.data.name, 60)
         && str(request.resource.data.details, 300)
-        && str(request.resource.data.whatsapp, 16)
         && request.resource.data.price is int && request.resource.data.price > 0
         && request.resource.data.created is int
         && request.resource.data.photos is list && request.resource.data.photos.size() <= 3;
@@ -64,7 +63,56 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['owner', 'listing', 'listing_name', 'name', 'whatsapp', 'note', 'fee', 'created'])
         && str(request.resource.data.name, 60) && str(request.resource.data.listing_name, 60)
         && str(request.resource.data.whatsapp, 16) && str(request.resource.data.note, 160)
-        && request.resource.data.fee == 50 && request.resource.data.created is int;
+        && request.resource.data.fee == 100 && request.resource.data.created is int;
+    }
+
+    // Phone numbers are kept apart from listings. Reading one needs a Pass or a free unlock.
+    function hasPass() {
+      return exists(/databases/$(db)/documents/passes/$(request.auth.uid))
+        && get(/databases/$(db)/documents/passes/$(request.auth.uid)).data.until > request.time;
+    }
+    function unlocked(id) {
+      return exists(/databases/$(db)/documents/unlocks/$(request.auth.uid))
+        && id in get(/databases/$(db)/documents/unlocks/$(request.auth.uid)).data.ids;
+    }
+    match /contacts/{id} {
+      allow read: if mine() || (verified() && (hasPass() || unlocked(id)));
+      allow create: if verified()
+        && request.resource.data.owner == request.auth.uid
+        && getAfter(/databases/$(db)/documents/listings/$(id)).data.owner == request.auth.uid
+        && request.resource.data.keys().hasOnly(['owner', 'phone', 'whatsapp'])
+        && str(request.resource.data.phone, 16) && str(request.resource.data.whatsapp, 16);
+      allow delete: if mine();
+    }
+
+    // Three free contacts per account: the list only grows and cannot be deleted.
+    match /unlocks/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if verified() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['ids'])
+        && request.resource.data.ids is list && request.resource.data.ids.size() == 1;
+      allow update: if verified() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['ids'])
+        && request.resource.data.ids.size() <= 3
+        && request.resource.data.ids.size() == resource.data.ids.size() + 1
+        && request.resource.data.ids.hasAll(resource.data.ids);
+    }
+
+    // Only you (in the console) create a Pass, after you have seen the money arrive.
+    match /passes/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+    }
+
+    // "I have paid" notes for you to check. Nobody can change them from the app.
+    match /payments/{id} {
+      allow read: if mine();
+      allow create: if verified()
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.keys().hasOnly(['owner', 'kind', 'amount', 'txn', 'name', 'whatsapp', 'created'])
+        && request.resource.data.kind in ['pass', 'listing', 'featured', 'business', 'visit']
+        && request.resource.data.amount is int
+        && str(request.resource.data.txn, 40) && str(request.resource.data.name, 60)
+        && str(request.resource.data.whatsapp, 16) && request.resource.data.created is int;
     }
 
     match /reports/{id} {
