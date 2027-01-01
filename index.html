@@ -380,7 +380,7 @@ $("vout").onclick=()=>run(async()=>{await auth.signOut();$("vbox").hidden=true;$
 $("more").onclick=()=>{page+=40;run(load)};
 $("del").onclick=()=>run(async()=>{const u=auth.currentUser,pw=$("dpw").value;if(!pw)return say("Type your password to confirm.");
  await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,pw));
- for(const n of ["listings","requests"])for(const d of (await db.collection(n).where("owner","==",u.uid).get()).docs)await db.collection(n).doc(d.id).delete();
+ for(const n of ["listings","requests","visits"])for(const d of (await db.collection(n).where("owner","==",u.uid).get()).docs)await db.collection(n).doc(d.id).delete();
  await db.collection("profiles").doc(u.uid).delete();await u.delete();rows=[];wants=[];$("dpw").value="";$("af").reset();await enter(null);say("Your account was deleted.")});
 $("si").onclick=()=>run(async()=>{await auth.signInWithEmailAndPassword($("ae").value.trim(),$("ap").value);await session()});
 $("rp").onclick=()=>run(async()=>{const em=$("ae").value.trim();if(!em)return say("Type your email first.");await auth.sendPasswordResetEmail(em);say("If that email has an account, a reset link has been sent.")});
