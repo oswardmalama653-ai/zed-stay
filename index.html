@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b3d28">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ZED STAY</title>
+<meta name="claude:search" content="ZED STAY is an accommodation finder for students and travellers in Zambia. People create an account, browse boarding houses, apartments, lodges and hotels by university or town, and landlords upload listings with photos. Prices are in kwacha.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600&display=swap">
+<style>
+/* layout: dark green header with flag-orange rule, search panel, photo cards */
+:root{--bg:#f2f6f3;--card:#fff;--fg:#10241a;--mute:#53685d;--line:#cedbd3;--brand:#0f5c3b;--on:#fff;--sun:#ef8b00;--head:#0b3d28}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1711;--card:#14231b;--fg:#e8f1ec;--mute:#9db2a6;--line:#293f34;--brand:#5bcf99;--on:#07130d;--sun:#ffa62b;--head:#0a2f20;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c1711;--card:#14231b;--fg:#e8f1ec;--mute:#9db2a6;--line:#293f34;--brand:#5bcf99;--on:#07130d;--sun:#ffa62b;--head:#0a2f20;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Figtree,system-ui,sans-serif}
+h1,h2,h3{font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.15;margin:0}
+header{background:var(--head);color:#fff;border-bottom:6px solid var(--sun);padding-block:22px}
+.wrap{max-width:940px;margin:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:38px}header p{margin:4px 0 0}header .lead{font:600 20px 'Bricolage Grotesque',system-ui,sans-serif;color:#ffb54d}
+#ucs,#hchips{max-height:230px;overflow-y:auto}
+.checks{display:flex;flex-wrap:wrap;gap:6px 14px;border:0;padding:0;margin:0}.checks label{display:flex;align-items:center;gap:6px;font-weight:400}.checks input{width:auto}.checks legend{font-weight:600;padding:0}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:1px 9px;font-size:12px;margin:0 4px 4px 0}
+main{padding-block:16px 40px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.btn{font:600 14px Figtree,system-ui,sans-serif;border:1px solid var(--brand);background:transparent;color:var(--brand);border-radius:8px;padding:9px 14px;cursor:pointer;text-decoration:none}
+.solid,button[aria-pressed=true]{background:var(--brand);color:var(--on)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px;margin-top:12px}
+.box,article{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0;overflow-wrap:anywhere}
+article img,.ph{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;margin-bottom:8px}
+.ph{display:grid;place-items:center;background:var(--line);color:var(--mute)}
+label{display:grid;gap:4px;font-weight:600;min-width:0}
+input,select,textarea{font:inherit;width:100%;box-sizing:border-box;min-width:0;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg)}
+.media{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;min-width:0}.media>*{flex:0 0 100%;min-width:0;scroll-snap-align:start}
+article video{width:100%;aspect-ratio:4/3;background:#000;border-radius:8px;margin-bottom:8px}
+.price{font:800 23px 'Bricolage Grotesque',sans-serif;color:var(--brand)}
+.mute{color:var(--mute)}.tag{display:inline-block;background:var(--sun);color:#1d1000;border-radius:4px;padding:1px 7px;font-size:12px;font-weight:600}
+section{margin-top:14px}p{margin:6px 0}
+</style>
+<style>[hidden]{display:none!important}</style>
+</head>
+<body>
+<header><div class="wrap"><h1>ZED STAY</h1><p class="lead">Your room near campus. No agent fee.</p><p>Boarding houses, apartments, lodges and hotels in Zambia and beyond. Talk to the owner directly.</p></div></header>
+<main class="wrap">
+<div class="row"><span id="who" class="mute"></span><button id="out" hidden>Sign out</button></div>
+<p id="demo" hidden><span class="tag">Demo</span> Accounts and listings stay on this device. Nothing is sent or charged.</p>
+<p id="msg" role="status"></p>
+
+<section id="auth" class="box" hidden>
+<h2>Create your account</h2>
+<form id="af" class="grid" style="margin-top:10px">
+<label>My country<select id="ac"></select></label>
+<label><span id="anl">Full name</span><input id="an" maxlength="60" autocomplete="name"></label>
+<label>I am<select id="ar"><option value="student">A student looking for a place</option><option value="seeker">Not a student, looking for a place</option><option value="landlord">A landlord, hotel or company</option></select></label>
+<label><span id="hl">My university or town (optional)</span><input id="ahome" list="al" maxlength="80" placeholder="e.g. Copperbelt University"></label>
+<fieldset class="checks" id="lk" style="grid-column:1/-1" hidden><legend>What do you offer? (tick all that apply)</legend></fieldset>
+<div id="hchips" class="row" style="grid-column:1/-1" aria-live="polite"></div>
+<label>Phone number<input id="aph" type="tel" autocomplete="tel" placeholder="097 1234567"></label>
+<label>WhatsApp number (if different)<input id="awa" type="tel" placeholder="Same as phone"></label>
+<label>Email<input id="ae" type="email" autocomplete="email"></label>
+<label data-live>Password (8+ characters)<input id="ap" type="password" minlength="8" autocomplete="current-password"></label>
+<p id="sfee" style="grid-column:1/-1;font-weight:600" hidden></p>
+<div class="row"><button class="solid" id="su">Create account</button><button type="button" id="si" data-live>I have an account: sign in</button><button type="button" id="rp" data-live>Forgot password</button></div>
+</form>
+<p class="mute">Landlords’ numbers appear on their listings so students can contact them. A student’s number is not shown to others.</p>
+</section>
+
+<datalist id="al"></datalist><datalist id="ul"></datalist><datalist id="tl"></datalist><datalist id="ul2"></datalist><datalist id="tl2"></datalist>
+<div id="app" hidden>
+<div class="row" id="tabs"><button data-t="find" aria-pressed="true">Find a place</button><button data-t="add" id="addtab" aria-pressed="false">Upload my property</button><button data-t="want" id="wanttab" aria-pressed="false">I need a room</button><button data-t="safe" aria-pressed="false">Stay safe</button></div>
+
+<section id="find">
+<div class="row" style="margin-bottom:10px"><span class="mute">I am looking as:</span><button type="button" id="ms">A student</button><button type="button" id="mg">Not a student</button></div>
+<div class="box grid">
+<label>Search in country<select id="fc"></select></label>
+<label id="ful">Near my university<input id="fu" list="ul" placeholder="Any university"></label>
+<label>Or in town<input id="ft" list="tl" placeholder="Any town"></label>
+<label>Type<select id="fk"></select></label>
+<label><span id="fml">Highest price</span><input id="fm" type="number" min="1" placeholder="Any"></label>
+<label>Who it is for<select id="fg"><option value="">Anyone</option><option>Female</option><option>Male</option></select></label>
+<label>Sort by<select id="fs"><option value="">Newest</option><option value="low">Lowest price</option><option value="walk">Closest to campus</option></select></label>
+<fieldset class="checks" id="fa2"><legend>Must have</legend></fieldset>
+<label class="checks" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="fv" style="width:auto">Saved places only</label>
+</div>
+<div class="box" id="tc" style="margin-top:12px" hidden><h2 style="font-size:18px" id="tch"></h2><div class="row" id="ucs" style="margin-top:8px"></div></div>
+<div class="box" id="near" style="margin-top:12px"><h2 style="font-size:18px">Areas near you</h2><div class="row" id="areas" style="margin-top:8px"></div></div>
+<div class="box" style="margin-top:12px"><h2 style="font-size:18px">Map of this area</h2><p class="mute" id="area"></p>
+<div class="row" id="maps"></div><p class="mute">Hotels and lodges here:</p><div class="row" id="hotels"></div><iframe id="frame" title="Map of the search area" hidden loading="lazy" style="width:100%;height:320px;border:0;border-radius:8px;margin-top:10px"></iframe></div>
+<div id="list" class="cards"></div>
+<h3 style="margin-top:18px">Owners you can contact</h3><div id="owners" class="cards"></div>
+</section>
+
+<section id="add" hidden>
+<div class="box"><h2>Landlord membership: <span id="fee"></span></h2><p id="payhow"></p><p>A listing appears to students after payment is confirmed and the property is approved.</p></div>
+<form id="lf" class="box grid" style="margin-top:12px">
+<label>Property name<input id="n" required maxlength="60"></label>
+<label>Type<select id="k"></select></label>
+<label>Country of property<select id="lc"></select></label>
+<label>Nearest university (optional)<input id="u" list="ul2" maxlength="80"></label>
+<label>Town or city<input id="t" list="tl2" required maxlength="40"></label>
+<label>Area and street<input id="a" required maxlength="100" placeholder="e.g. plot number, compound"></label>
+<label><span id="prl">Rent</span><input id="pr" type="number" min="1" max="1000000" required></label>
+<label>Price is per<select id="pe"><option>month</option><option>semester</option><option>night</option></select></label>
+<label>WhatsApp number<input id="w" inputmode="tel" type="tel" required></label>
+<label style="grid-column:1/-1">Describe the room or property<textarea id="d" rows="3" maxlength="300" required placeholder="e.g. Shared room for 2, beds and wardrobe included, shared kitchen, 10 minutes from campus"></textarea></label>
+<label>Who can stay<select id="gd"><option value="">Anyone</option><option value="Female">Female only</option><option value="Male">Male only</option></select></label>
+<label>Empty rooms right now<input id="rm" type="number" min="0" max="5000" required placeholder="e.g. 6"></label>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="unl" style="width:auto">Unlimited / many rooms</label>
+<fieldset class="checks" id="vis" style="grid-column:1/-1"><legend>Who can see this property?</legend><label><input type="checkbox" value="students" checked>Students</label><label><input type="checkbox" value="public">Everyone else looking for a place</label></fieldset>
+<label>Walk to campus (minutes)<input id="wk" type="number" min="1" max="180"></label>
+<fieldset class="checks" id="am"><legend>The property has</legend></fieldset>
+<label>Room photos (up to 6)<input id="ph" type="file" accept="image/*" multiple></label>
+<label>Short video (optional, under 25 MB)<input id="vid" type="file" accept="video/mp4,video/webm,video/quicktime"></label>
+<label>Or a video link (YouTube, TikTok)<input id="vl" type="url" placeholder="https://"></label>
+<div id="prev" class="row" style="grid-column:1/-1"></div>
+<p class="mute" style="grid-column:1/-1">Show the real room. Do not include people without their permission.</p>
+<label>Map pin (optional)<input id="pin" placeholder="-12.80000, 28.20000" pattern="\s*-?[0-9.]+\s*,\s*-?[0-9.]+\s*"></label>
+<div class="row"><button type="button" id="loc">Use my location as the pin</button><button class="solid" id="save">Upload property</button></div>
+</form>
+<h3 style="margin-top:16px">My properties</h3><div id="mine" class="cards"></div>
+</section>
+
+<section id="want" hidden>
+<form id="qf" class="box grid">
+<h2 id="qh" style="grid-column:1/-1">Tell landlords what you need</h2>
+<label>Near which university or town<input id="qw" required maxlength="80"></label>
+<label>Highest budget<input id="qb" type="number" min="1" required></label>
+<label>Note<input id="qn" maxlength="160" placeholder="e.g. female, moving in February"></label>
+<label style="grid-column:1/-1;display:flex;gap:8px;font-weight:400"><input type="checkbox" required style="width:auto">Show my first name and WhatsApp number to landlords</label>
+<div class="row"><button class="solid">Post my request</button></div>
+</form>
+<h3 style="margin-top:16px" id="qt">My requests</h3><div id="wanted" class="cards"></div>
+</section>
+
+<section id="safe" class="box" hidden><h2>Before you pay rent</h2><ul><li>See the room, or send someone you trust.</li><li>Ask for proof that the person may rent it out.</li><li>Get a written agreement and a receipt.</li><li>Never pay to "hold" a room you have not seen.</li></ul></section>
+</div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
+<script>
+// ===== Firebase web settings (public identifiers; access is controlled by firestore.rules) =====
+const FIREBASE_CONFIG={apiKey:"AIzaSyBatlOVEEj815UPasrUJq1AhWM_0tG6jXU",authDomain:"zed-stay.firebaseapp.com",projectId:"zed-stay",storageBucket:"zed-stay.firebasestorage.app",messagingSenderId:"58768451823",appId:"1:58768451823:web:1769386718c9159c0b531a"};
+const FEE_USD=30;                         // membership price; shown in local currency too
+// ==========================================================
+const $=id=>document.getElementById(id);
+const live=!!(FIREBASE_CONFIG&&window.firebase);
+if(live)firebase.initializeApp(FIREBASE_CONFIG);
+const auth=live?firebase.auth():null,db=live?firebase.firestore():null;
+const docs=s=>s.docs.map(d=>({...d.data(),id:d.id}));
+const UNIS={"University of Zambia":"Lusaka","Copperbelt University":"Kitwe","Mulungushi University":"Kabwe","Kwame Nkrumah University":"Kabwe","Mukuba University":"Kitwe","Chalimbana University":"Chongwe","Levy Mwanawasa Medical University":"Lusaka","Robert Kapasa Makasa University":"Chinsali","Africa University":"","ATAFOM University":"","Cavendish University":"Lusaka","Central African Baptist University":"Kitwe","Chreso University":"Lusaka","Copperstone University":"","Eden University":"Lusaka","Evangelical University":"","Gideon Robert University":"Lusaka","Information and Communications University":"Lusaka","Kesmonds International University":"","Lusaka Apex Medical University":"Lusaka","Northrise University":"Ndola","Paglory University":"","Rockview University":"","Rusangu University":"Monze","St. Bonaventure University":"Lusaka","Texila American University":"Lusaka","UNICAF University":"","University of Lusaka":"Lusaka","Victoria Falls University of Technology":"Livingstone","Zambia Catholic University":"Kalulushi","Zambian Open University":"Lusaka","Zambia Forestry College":"Kitwe","Northern Technical College (NORTEC)":"Ndola","Evelyn Hone College":"Lusaka","Charles Lwanga College of Education":"Monze","Other university or college":""};
+const TOWNS=["Lusaka","Kitwe","Ndola","Kabwe","Livingstone","Chipata","Kasama","Solwezi","Mongu","Chingola","Mufulira","Luanshya","Kalulushi","Chinsali","Choma","Monze","Mazabuka","Chongwe","Mansa","Other town"];
+const KINDS=["Boarding house","Apartment","Lodge","Hotel","Guest house","Hostel"];
+const opts=(id,list,first)=>{if(first)$(id).add(new Option(first,""));list.forEach(x=>$(id).add(new Option(x,x)))};
+// name: [dial code, currency, digits after the code, example]
+const C={"Zambia":["260","K",[9],"097 1234567"],"Botswana":["267","BWP",[8],"71 123 456"],"China":["86","CNY",[11],"131 2345 6789"],"Ghana":["233","GHS",[9],"024 123 4567"],"India":["91","INR",[10],"98765 43210"],"Kenya":["254","KES",[9],"0712 345678"],"Malawi":["265","MWK",[9],"0991 23 45 67"],"Namibia":["264","NAD",[9],"081 123 4567"],"Nigeria":["234","NGN",[10],"0802 123 4567"],"South Africa":["27","ZAR",[9],"071 123 4567"],"Tanzania":["255","TZS",[9],"0621 234 567"],"Turkey":["90","TRY",[10],"0501 234 56 78"],"Uganda":["256","UGX",[9],"0712 345678"],"United Kingdom":["44","GBP",[10],"07400 123456"],"United States":["1","USD",[10],"201 555 0123"],"Zimbabwe":["263","USD",[9],"071 234 5678"],"Other country":["","USD",[],"+ country code and number"]};
+const num=(v,cn)=>{const [dial,,len]=C[cn];let d=v.replace(/[\s().-]/g,"");if(d.startsWith("00"))d="+"+d.slice(2);
+ if(d.startsWith("+"))return /^\+[1-9][0-9]{6,14}$/.test(d)?d:null;
+ if(!dial)return null;if(d.startsWith("0"))d=d.slice(1);else if(d.startsWith(dial)&&len.includes(d.length-dial.length))d=d.slice(dial.length);
+ return /^[0-9]+$/.test(d)&&len.includes(d.length)?"+"+dial+d:null};
+// units per 1 US dollar. Snapshot used in the preview; a hosted site refreshes it daily.
+let FX={date:"2027-01-01",usd:{zmw:22.5212,bwp:14.6119,cny:6.6664,ghs:11.5899,inr:93.6682,kes:130.03,mwk:1733.99,nad:18.0617,ngn:1388.62,zar:18.0617,tzs:2820.67,try:51.836,ugx:4341.37,gbp:0.78948,usd:1}};
+function feeText(cn){
+ const base="US$"+FEE_USD;if(cn==="Other country")return base;
+ const code=cn==="Zambia"?"zmw":C[cn][1].toLowerCase(),rate=FX.usd[code];if(!rate||code==="usd")return base;
+ return base+" ≈ "+money(Math.round(FEE_USD*rate),cn)}
+function showFee(){
+ const cn=me&&C[me.country]?me.country:$("ac").value,code=cn==="Other country"?"usd":cn==="Zambia"?"zmw":C[cn][1].toLowerCase();
+ const note=code==="usd"?"":" Exchange rate of "+FX.date+"; it changes daily.";
+ $("fee").textContent=feeText(cn);$("payhow").textContent=(cn==="Zambia"?"Pay in kwacha by mobile money.":"Payment in this country is not set up yet.")+note;
+ $("sfee").textContent="Landlord membership: "+feeText(cn)+"."+note;$("sfee").hidden=$("ar").value!=="landlord"}
+const money=(n,cn)=>{const c=C[cn][1];return(c==="K"?"K":c+" ")+Number(n).toLocaleString("en")};
+["ac","fc","lc"].forEach(i=>opts(i,Object.keys(C)));
+function fill(id,list){$(id).replaceChildren(...list.map(x=>{const o=document.createElement("option");o.value=x;return o}))}
+// universities and colleges by town: unis.json (ROR open data, plus Zambian training colleges)
+let DB={};
+const norm=s=>(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i").trim().toLowerCase();
+function towns(cn){
+ if(cn==="Other country"){const all={};Object.values(DB).forEach(m=>Object.entries(m).forEach(([t,v])=>all[t]=(all[t]||[]).concat(v)));return all}
+ if(DB[cn])return DB[cn];
+ const m={};if(cn==="Zambia")Object.entries(UNIS).forEach(([n,t])=>{if(t)(m[t]=m[t]||[]).push(n)});return m}
+const townKey=(v,cn)=>Object.keys(towns(cn)).find(t=>norm(t)===norm(v))||"";
+const inTown=(v,cn)=>towns(cn)[townKey(v,cn)]||[];
+const townOf=(n,cn)=>n?(Object.entries(towns(cn)).find(([,v])=>v.includes(n))||[""])[0]:"";
+const unisIn=cn=>[...new Set(Object.values(towns(cn)).flat())].sort();
+function lists(cn,u,t,town){const here=inTown(town||"",cn);fill(u,here.length?here:cn==="Other country"?[]:unisIn(cn));fill(t,cn==="Other country"?[]:Object.keys(towns(cn)).sort())}
+function signupCountry(){const c=C[$("ac").value];const cn=$("ac").value;fill("al",cn==="Other country"?[]:[...Object.keys(towns(cn)),...unisIn(cn)]);$("aph").placeholder=c[3];$("awa").placeholder="Same as phone"}
+function searchCountry(){const c=$("fc").value;lists(c,"ul","tl");$("fml").textContent="Highest price ("+C[c][1]+")"}
+function listingCountry(){const c=$("lc").value;lists(c,"ul2","tl2");$("prl").textContent="Rent ("+C[c][1]+")";$("w").placeholder=C[c][3];$("pin").placeholder="latitude, longitude";
+ showFee()}
+opts("fk",KINDS,"Any type");opts("k",KINDS);
+const AMEN=["Water","Electricity","Security","Wi-Fi","Self-contained","Furnished"];
+AMEN.forEach(a=>["fa2","am"].forEach(id=>{const l=el0("label"),c=el0("input");c.type="checkbox";c.value=a;l.append(c,a);$(id).append(l);if(id==="fa2")c.onchange=()=>render()}));
+function el0(t){return document.createElement(t)}
+const picked=id=>[...$(id).querySelectorAll("input:checked")].map(c=>c.value);
+
+KINDS.forEach(k=>{const l=el0("label"),c=el0("input");c.type="checkbox";c.value=k;l.append(c,k);$("lk").append(l)});
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+let mode="student",me=null,rows=[],saved=store.get("zsfav",[]),mem=store.get("zs2",[]);
+const say=t=>$("msg").textContent=t||"";
+const el=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e};
+const link=(t,h)=>{const a=el("a",t,"btn");a.href=h;a.target="_blank";a.rel="noopener";return a};
+const g="https://www.google.com/maps/";
+const enc=encodeURIComponent;
+const MAPS={"Google Maps":q=>g+"search/?api=1&query="+enc(q),"OpenStreetMap":q=>"https://www.openstreetmap.org/search?query="+enc(q),"Apple Maps":q=>"https://maps.apple.com/?q="+enc(q),"Bing Maps":q=>"https://www.bing.com/maps?q="+enc(q),"Waze":q=>"https://waze.com/ul?q="+enc(q)};
+const mapLinks=q=>Object.entries(MAPS).map(([n,f])=>link(n,f(q)));
+// an embedded map works only once the site is hosted; the preview here blocks it
+const canEmbed=/^https?:$/.test(location.protocol)&&!/claude/.test(location.hostname);
+// areas students rent in; add more only after checking them
+const AREAS={"University of Zambia":["Kalingalinga","Munali","Mass Media","Kalundu"],"Copperbelt University":["Riverside"],"Mulungushi University":["Mulungushi"]};
+let pick="";
+// demo media lives in this browser's IndexedDB; videos are too big for localStorage
+const memMedia={},urls={};
+const idb=(mode,fn)=>new Promise((res,rej)=>{const o=indexedDB.open("zsmedia",1);o.onupgradeneeded=()=>o.result.createObjectStore("m");o.onerror=()=>rej(o.error);o.onsuccess=()=>{const t=o.result.transaction("m",mode),r=fn(t.objectStore("m"));t.oncomplete=()=>res(r.result);t.onabort=t.onerror=()=>rej(t.error)}});
+const getMedia=async id=>memMedia[id]||await idb("readonly",s=>s.get(id)).catch(()=>null);
+async function gallery(box,l){
+ const m=await getMedia(l.id);if(!m)return;
+ const items=m.photos.map((src,n)=>{const i=el("img");i.src=src;i.alt="Photo "+(n+1)+" of "+l.name;return i});
+ if(m.video){const v=el("video");v.controls=true;v.preload="metadata";v.playsInline=true;v.src=urls[l.id]||(urls[l.id]=URL.createObjectURL(m.video));items.push(v)}
+ if(!items.length)return;
+ const strip=el("div",null,"media");strip.tabIndex=0;strip.append(...items);box.replaceChildren(strip);
+ if(items.length>1)box.append(el("p","Swipe to see "+items.length+" photos and videos","mute"));
+}
+const chip=(t,on,fn)=>{const b=el("button",t);b.type="button";b.setAttribute("aria-pressed",on);b.onclick=fn;return b};
+function homeChips(){
+ showFee();
+ const role=$("ar").value,ll=role==="landlord",gen=role!=="student";
+ $("hl").textContent=ll?"City or town of your property":gen?"My town or city (optional)":"My university or town (optional)";
+ $("anl").textContent=ll?"Your name or company name":"Full name";$("lk").hidden=!ll;$("ahome").required=ll;$("ahome").placeholder=gen?"e.g. Kitwe":"e.g. Copperbelt University";
+ if(gen){$("hchips").replaceChildren();return}
+ const v=$("ahome").value.trim(),cn=$("ac").value,town=townKey(v,cn)||townOf(v,cn),here=inTown(town,cn);
+ const start=cn==="Zambia"&&!town?Object.keys(towns(cn)).sort():[];
+ const names=town?here:start;
+ $("hchips").replaceChildren(...(names.length?[el("span",town?here.length+" universities and colleges in "+town+":":"Pick your town:","mute"),...names.map(n=>chip(n,n===v,()=>{$("ahome").value=n;homeChips()}))]:v?[]:[el("span","Type your town or city to see its universities and colleges.","mute")]));
+}
+const samples=[{id:"s1",name:"Sample House A",kind:"Boarding house",uni:"University of Zambia",town:"Lusaka",price:900,per:"month",details:"Shared room, borehole water",area:"Kalingalinga",amen:["Water","Electricity","Security"],gender:"Female",rooms:3,walk:10,sample:1},{id:"s2",name:"Sample House B",kind:"Boarding house",uni:"Copperbelt University",town:"Kitwe",price:750,per:"month",details:"Wall fence",area:"Riverside",amen:["Water","Security"],gender:"Male",rooms:4,walk:18,sample:1},{id:"s3",name:"Sample Flat C",kind:"Apartment",uni:"Mulungushi University",town:"Kabwe",price:1800,per:"month",details:"Single room",area:"Mulungushi",amen:["Water","Electricity","Self-contained"],walk:7,sample:1},{id:"s4",name:"Sample Lodge D",kind:"Lodge",uni:"",town:"Livingstone",price:350,per:"night",details:"Short stay",sample:1}];
+
+function card(l,own){
+ const c=el("article");const cn=C[l.country]?l.country:"Zambia";
+ if(l.photos&&l.photos.length){const s=el("div",null,"media");s.tabIndex=0;l.photos.forEach((src,n)=>{if(!/^data:image\/jpeg;base64,/.test(src))return;const i=el("img");i.alt="Photo "+(n+1)+" of "+l.name;i.src=src;s.append(i)});c.append(s);if(l.photos.length>1)c.append(el("p","Swipe to see "+l.photos.length+" photos","mute"))}
+ else{const box=el("div");box.append(el("div","No photo","ph"));c.append(box);if(l.media)gallery(box,l)}
+ if(l.sample)c.append(el("span","Example","tag"));
+ if(own)c.append(el("span",live?(l.approved?"Approved":"Waiting for approval"):"On this device only","tag"));
+ c.append(el("h3",l.name),el("div",money(l.price,cn)+" / "+l.per,"price"),el("p",[l.kind,l.area,l.town].filter(Boolean).join(" · ")),el("p",l.details,"mute"));
+ const facts=el("div");[l.gender&&l.gender+" only",l.unlimited?"Many rooms available":l.rooms!=null?(l.rooms?l.rooms+(l.rooms===1?" empty room":" empty rooms"):"Full"):l.beds!=null&&l.beds+" bed spaces free",l.walk&&l.walk+" min walk",...(l.amen||[])].filter(Boolean).forEach(x=>facts.append(el("span",x,"chip")));c.append(facts);
+ if(!l.sample)c.append(el("p","Phone / WhatsApp: "+l.whatsapp));
+ if(/^https:\/\//i.test(l.video_url||""))c.append(link("Watch video",l.video_url));
+ const r=el("div",null,"row");
+ if(!own){const url=live?" "+location.origin+location.pathname:"";r.append(link("Share","https://wa.me/?text="+encodeURIComponent((l.sample?"[Example] ":"")+l.name+", "+l.town+": "+money(l.price,cn)+" per "+l.per+". Found on ZED STAY."+url)))}
+ if(!own){const on=saved.includes(l.id),s=el("button",on?"★ Saved":"☆ Save");s.setAttribute("aria-pressed",on);s.onclick=()=>{saved=on?saved.filter(x=>x!==l.id):[...saved,l.id];store.set("zsfav",saved);render()};r.append(s)}
+ if(l.sample)r.append(el("span","Example only, no contact.","mute"));
+ else{
+  const where=l.lat!=null?l.lat+","+l.lng:[l.area,l.town,cn].join(", ");
+  c.append(el("p",l.lat!=null?"Exact location pinned by the owner":"Approximate location: area and town only","mute"));
+  r.append(...["Google Maps","OpenStreetMap"].map(n=>link(n,MAPS[n](where))));
+  if(l.uni&&mode!=="general")r.append(link("Route to campus",g+"dir/?api=1&origin="+encodeURIComponent(where)+"&destination="+encodeURIComponent(l.uni+", "+cn)));
+  if(own){
+   const n=el("input");n.type="number";n.min=0;n.max=5000;n.value=l.rooms??"";n.style.width="90px";n.setAttribute("aria-label","Empty rooms in "+l.name);
+   const u=el("button","Update empty rooms");u.onclick=()=>{const v=n.value===""?NaN:Math.round(+n.value);if(!(v>=0&&v<=5000))return say("Enter a number of rooms from 0 to 5000.");run(async()=>{if(live){await db.collection("listings").doc(l.id).update({rooms:v,unlimited:false});await load()}else{mem=mem.map(x=>x.id===l.id?{...x,rooms:v,unlimited:false}:x);if(!store.set("zs2",mem))return say("This browser could not save the change.");rows=[...mem,...samples];render()}say("Empty rooms updated.")})};
+   c.append(el("p","Visible to: "+(l.vis||["students"]).map(v=>v==="public"?"everyone else":"students").join(" and "),"mute"));r.append(n,u)}
+  if(own){const b=el("button","Delete");let sure=false;b.onclick=()=>{if(!sure){sure=true;b.textContent="Tap again to delete";return}run(async()=>{if(live){await db.collection("listings").doc(l.id).delete()}else{mem=mem.filter(x=>x.id!==l.id);store.set("zs2",mem);delete memMedia[l.id];await idb("readwrite",s=>s.delete(l.id)).catch(()=>{})}await load()})};r.append(b)}
+  else r.append(link("WhatsApp owner","https://wa.me/"+l.whatsapp.replace(/\D/g,"")+"?text="+encodeURIComponent("Hello, I saw "+l.name+" on ZED STAY ("+money(l.price,cn)+" per "+l.per+"). Is it still available?")));
+ }
+ c.append(r);return c;
+}
+function renderWanted(){
+ if(!me)return;const ll=me.role==="landlord",mc=C[me.country]?me.country:"Zambia";
+ const list=(live?wants:store.get("zsw",[])).filter(q=>ll?q.country===$("lc").value:q.owner===me.id);
+ $("wanted").replaceChildren(...(list.length?list.map(q=>{const c=el("article");c.append(el("h3",q.name+" · "+q.where),el("div","Up to "+money(q.budget,q.country),"price"),el("p",q.note,"mute"));
+  if(ll)c.append(link("WhatsApp this person","https://wa.me/"+q.whatsapp.replace(/\D/g,"")+"?text="+encodeURIComponent("Hello "+q.name+", I saw your room request on ZED STAY.")));
+  else{const b=el("button","Remove request");b.onclick=()=>run(async()=>{if(live){await db.collection("requests").doc(q.id).delete();await loadWants()}else store.set("zsw",store.get("zsw",[]).filter(x=>x.id!==q.id));renderWanted()});c.append(b)}
+  return c}):[el("p",ll?"No requests in this country yet.":"You have not posted a request.","mute")]));
+}
+$("qf").onsubmit=e=>{e.preventDefault();run(async()=>{
+ const q={owner:me.id,name:me.name.split(" ")[0],whatsapp:me.whatsapp,country:$("fc").value,where:$("qw").value.trim(),budget:+$("qb").value,note:$("qn").value.trim()};
+ if(live){await db.collection("requests").add(q);await loadWants()}
+ else if(!store.set("zsw",[{...q,id:Date.now()},...store.get("zsw",[])]))return say("This browser could not save your request.");
+ e.target.reset();renderWanted();say("Request posted for "+q.country+".")})};
+let wants=[];
+async function loadWants(){if(!live)return;const c=db.collection("requests");wants=docs(await(me.role==="landlord"?c:c.where("owner","==",me.id)).get())}
+function setMode(m){
+ mode=m;const gen=m==="general",k=$("fk").value;pick="";
+ $("fk").replaceChildren();opts("fk",KINDS,"Any type");$("fk").value=[...$("fk").options].some(o=>o.value===k)?k:"";
+ $("ful").hidden=gen;if(gen){$("fu").value="";if($("fs").value==="walk")$("fs").value=""}
+ $("fs").querySelector("[value=walk]").hidden=gen;
+ $("ms").setAttribute("aria-pressed",!gen);$("mg").setAttribute("aria-pressed",gen);
+}
+function render(){
+ const gen=mode==="general";
+ const cn=$("fc").value,has=(a,b)=>!b||(a||"").toLowerCase().includes(b.trim().toLowerCase()),u=$("fu").value,t=$("ft").value,k=$("fk").value,m=+$("fm").value||Infinity;
+ const show=rows.filter(l=>(l.country||"Zambia")===cn&&(l.sample?!gen||l.kind!=="Boarding house":(l.vis||(l.kind==="Boarding house"?["students"]:["students","public"])).includes(gen?"public":"students"))&&has(l.uni,u)&&has(l.town,t)&&has(l.area,pick)&&(!k||l.kind===k) &&l.price<=m&&(!$("fg").value||!l.gender||l.gender===$("fg").value)&&picked("fa2").every(a=>(l.amen||[]).includes(a))&&(!$("fv").checked||saved.includes(l.id)));
+ if($("fs").value==="low")show.sort((a,b)=>a.price-b.price);
+ if($("fs").value==="walk")show.sort((a,b)=>(a.walk||999)-(b.walk||999));
+ $("list").replaceChildren(...(show.length?show.map(l=>card(l)):[el("p","No places match yet. Change a filter or search Google Maps.","box")]));
+ const ut=townOf(u,cn),where=pick?pick+", "+(ut||t):u?u+(ut?", "+ut:""):t;
+ const town=townKey(t,cn)||townOf(u,cn),here=gen?[]:inTown(town,cn);$("tc").hidden=!here.length;
+ if(here.length)$("tch").textContent=here.length+" universities and colleges in "+town;
+ fill("ul",here.length?here:cn==="Other country"?[]:unisIn(cn));
+ $("ucs").replaceChildren(...here.map(n=>chip(n,n===u,()=>{pick="";$("fu").value=n===u?"":n;$("ft").value=town;render()})));
+ const known=!gen&&cn==="Zambia"&&AREAS[u]||[];$("near").hidden=!known.length;
+ $("areas").replaceChildren(...["",...known].map(a=>{const b=el("button",a||"All areas");b.setAttribute("aria-pressed",pick===a);b.onclick=()=>{pick=a;render()};return b}));
+ const area=[where,cn==="Other country"?"":cn].filter(Boolean).join(", "),q=(k||(gen?"apartments, lodges and hotels":"boarding house"))+" near "+(area||"me");
+ $("area").textContent="Showing: "+q;$("hotels").replaceChildren(...mapLinks("hotels and lodges near "+(area||"me")));$("maps").replaceChildren(...mapLinks(q));
+ if(canEmbed&&area){const src="https://www.google.com/maps?q="+enc(q)+"&output=embed";if($("frame").src!==src)$("frame").src=src}$("frame").hidden=!(canEmbed&&area);
+ const owners=show.filter(l=>!l.sample);
+ $("owners").replaceChildren(...(owners.length?owners.map(l=>{const o=el("article"),ph=l.phone||l.whatsapp,r=el("div",null,"row");
+  o.append(el("h3",l.owner_name||"Property owner"),el("p",l.name+" · "+l.town),el("div",ph,"price"));
+  const cp=el("button","Copy number");cp.onclick=()=>{const fail=()=>say("Select the number and copy it: "+ph);navigator.clipboard?navigator.clipboard.writeText(ph).then(()=>cp.textContent="Copied",fail):fail()};
+  r.append(link("Call","tel:"+ph),link("WhatsApp","https://wa.me/"+l.whatsapp.replace(/\D/g,"")),cp);o.append(r);return o}):[el("p","No real owners match this search yet. Example listings have no phone numbers.","mute")]));
+ const mine=me?(live?rows:mem).filter(l=>l.owner===me.id):[];
+ $("mine").replaceChildren(...(mine.length?mine.map(l=>card(l,1)):[el("p","You have not uploaded a property yet.","mute")]));
+}
+async function load(){
+ if(!live){rows=[...mem,...samples];return render()}
+ const c=db.collection("listings"),[a,b]=await Promise.all([c.where("approved","==",true).get(),c.where("owner","==",me.id).get()]);
+ const all=new Map([...docs(a),...docs(b)].map(l=>[l.id,l]));
+ rows=[...all.values()].sort((x,y)=>(y.created||0)-(x.created||0));render()}
+const tab=t=>{["find","add","want","safe"].forEach(x=>$(x).hidden=x!==t);document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t))};
+async function enter(user){
+ me=user;if(me){const c=C[me.country]?me.country:"Zambia";$("fc").value=$("lc").value=c;$("fu").value=$("ft").value="";pick="";searchCountry();listingCountry();setMode(me.role==="seeker"?"general":"student");const h=me.home||"";
+ showFee();const offer=me.role==="landlord"&&me.kinds&&me.kinds.length?me.kinds:KINDS;$("k").replaceChildren();opts("k",offer);if(me.role==="landlord"){$("vis").querySelector("[value=public]").checked=offer[0]!=="Boarding house";$("t").value=h;lists(c,"ul2","tl2",h)}if(h)$(townKey(h,c)?"ft":townOf(h,c)||/univers|college|üniversite/i.test(h)?"fu":"ft").value=h}$("auth").hidden=!!me;$("app").hidden=!me;$("out").hidden=!me;
+ $("who").textContent=me?"Signed in as "+[me.name,me.phone].filter(Boolean).join(" · "):"";
+ if(me&&me.whatsapp){$("w").defaultValue=me.whatsapp}
+ if(me){$("addtab").hidden=me.role!=="landlord";const ll=me.role==="landlord";$("wanttab").textContent=ll?"People looking":"I need a room";$("qf").hidden=ll;$("qt").textContent=ll?"People looking for a room":"My requests";await loadWants();renderWanted();tab("find");await load()}
+}
+async function run(fn){say("");try{await fn()}catch(e){say("That did not work: "+(e.message||e))}}
+async function session(){
+ const u=auth.currentUser;if(!u)return enter(null);
+ const d=await db.collection("profiles").doc(u.uid).get();
+ if(!d.exists){$("auth").hidden=false;return say("Fill in your details and press Create account to finish setting up.")}
+ await enter({id:u.uid,...d.data()});
+}
+$("af").onsubmit=e=>{e.preventDefault();run(async()=>{
+ const name=$("an").value.trim(),role=$("ar").value;
+ if(!name)return say("Enter your full name.");
+ const country=$("ac").value,phone=num($("aph").value,country),whatsapp=$("awa").value.trim()?num($("awa").value,country):phone,email=$("ae").value.trim();
+ if(!phone||!whatsapp)return say("Enter a valid number for "+country+", for example "+C[country][3]+".");
+ const home=$("ahome").value.trim(),kinds=role==="landlord"?picked("lk"):[];
+ if(role==="landlord"&&!home)return say("Enter the city or town of your property.");
+ if(role==="landlord"&&!kinds.length)return say("Tick at least one type of accommodation you offer.");
+ if(!live){const u={id:role+":"+name.toLowerCase(),name,role,country,phone,whatsapp,email,home,kinds};store.set("zsme",u);return enter(u)}
+ const em=$("ae").value.trim(),pw=$("ap").value;
+ if(!em||(!auth.currentUser&&pw.length<8))return say("Enter your email and a password of at least 8 characters.");
+ signingUp=true;
+ try{
+  if(!auth.currentUser)await auth.createUserWithEmailAndPassword(em,pw);
+  await db.collection("profiles").doc(auth.currentUser.uid).set({name,role,country,phone,whatsapp,email:em,home,kinds});
+ }finally{signingUp=false}
+ await session();
+})};
+let signingUp=false;
+$("si").onclick=()=>run(async()=>{await auth.signInWithEmailAndPassword($("ae").value.trim(),$("ap").value);await session()});
+$("rp").onclick=()=>run(async()=>{const em=$("ae").value.trim();if(!em)return say("Type your email first.");await auth.sendPasswordResetEmail(em);say("If that email has an account, a reset link has been sent.")});
+$("out").onclick=()=>run(async()=>{if(live){await auth.signOut();rows=[];wants=[]}else store.set("zsme",null);$("af").reset();await enter(null)});
+const shrink=file=>new Promise((res,rej)=>{const i=new Image(),u=URL.createObjectURL(file);i.onload=()=>{const s=Math.min(1,900/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*s;c.height=i.height*s;c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c)};i.onerror=()=>rej(new Error("that file is not a readable photo"));i.src=u});
+$("loc").onclick=()=>{const no=()=>say("Location is not available here. Paste the pin from Google Maps instead.");navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>$("pin").value=p.coords.latitude.toFixed(5)+", "+p.coords.longitude.toFixed(5),no):no()};
+$("lf").onsubmit=e=>{e.preventDefault();$("save").disabled=true;run(async()=>{
+ const [lat,lng]=$("pin").value.trim()?$("pin").value.split(",").map(Number):[null,null];
+  const country=$("lc").value,wa=num($("w").value,country);
+ if(!wa)return say("Enter a valid WhatsApp number, for example "+C[country][3]+".");
+ if(lat!==null&&!(Math.abs(lat)<=90&&Math.abs(lng)<=180))return say("Check the map pin. Latitude comes first.");
+ if(lat!==null&&country==="Zambia"&&!(lat>=-18.5&&lat<=-8&&lng>=21.5&&lng<=34))return say("That pin is not in Zambia. Latitude comes first and is negative.");
+ const l={name:$("n").value.trim(),kind:$("k").value,owner_name:me.name,phone:me.phone,uni:$("u").value.trim(),town:$("t").value.trim(),country,area:$("a").value.trim(),price:Math.round(+$("pr").value),per:$("pe").value,whatsapp:wa,details:$("d").value.trim(),lat,lng,photo:null,gender:$("gd").value,rooms:$("unl").checked?null:Math.round(+$("rm").value),unlimited:$("unl").checked,vis:picked("vis"),walk:+$("wk").value||null,amen:picked("am")};
+ const files=[...$("ph").files],video=$("vid").files[0]||null;
+ if(files.length>6)return say("Choose 6 photos or fewer.");
+ if(video&&video.size>25*1024*1024)return say("That video is larger than 25 MB. Record a shorter one, about 30 seconds.");
+ const link_=$("vl").value.trim();if(link_&&!/^https:\/\//i.test(link_))return say("The video link must start with https://");
+ l.video_url=link_||null;
+ if(!l.vis.length)return say("Choose who can see this property.");
+ const shots=[];for(const x of files)shots.push(await shrink(x));
+ const c=shots[0];
+ if(live){
+  // photos are stored inside the listing on the free plan, so keep them small
+  const pics=shots.slice(0,3).map(s=>{const t=document.createElement("canvas"),k=Math.min(1,640/Math.max(s.width,s.height));t.width=s.width*k;t.height=s.height*k;t.getContext("2d").drawImage(s,0,0,t.width,t.height);return t.toDataURL("image/jpeg",.6)});
+  if(pics.join("").length>700000)return say("Those photos are too large. Choose fewer.");
+  delete l.photo;
+  await db.collection("listings").add({...l,photos:pics,owner:me.id,approved:false,created:Date.now()});
+ }else{
+  const id=Date.now();
+  if(shots.length||video){const m={photos:shots.map(s=>s.toDataURL("image/jpeg",.7)),video};l.media=true;
+   try{await idb("readwrite",s=>s.put(m,id))}catch(err){memMedia[id]=m;say("This browser could not save the photos or video. They will vanish when you close the page.")}}
+  const next=[{...l,id,owner:me.id},...mem];
+  if(!store.set("zs2",next))say("This browser could not save it. It will vanish when you close the page.");
+  mem=next;
+ }
+ e.target.reset();$("rm").disabled=false;$("prev").replaceChildren();$("lc").value=country;listingCountry();$("t").value=l.town;await load();if(!$("msg").textContent)say(live?"Uploaded. It will show to students after approval.":"Saved in this demo. Find it under Find a place.");
+}).finally(()=>$("save").disabled=false)};
+["fu","ft"].forEach(i=>$(i).addEventListener("input",()=>pick=""));
+$("ft").addEventListener("input",()=>{const u=$("fu").value,cn=$("fc").value;if(u&&norm(townOf(u,cn))!==norm($("ft").value))$("fu").value=""});
+["fu","ft","fk","fm","fg","fs","fv"].forEach(i=>$(i).addEventListener("input",render));
+$("fc").onchange=()=>{$("fu").value=$("ft").value=pick="";searchCountry();render()};$("t").addEventListener("input",()=>lists($("lc").value,"ul2","tl2",$("t").value));$("lc").onchange=()=>{$("u").value=$("t").value="";listingCountry();renderWanted()};$("ar").onchange=homeChips;
+$("unl").onchange=()=>{$("rm").disabled=$("unl").checked;if($("unl").checked)$("rm").value=""};
+$("k").addEventListener("change",()=>$("vis").querySelector("[value=public]").checked=$("k").value!=="Boarding house");
+$("ph").onchange=()=>{$("prev").querySelectorAll("img").forEach(i=>URL.revokeObjectURL(i.src));$("prev").replaceChildren(...[...$("ph").files].slice(0,6).map(f=>{const i=el("img");i.src=URL.createObjectURL(f);i.alt=f.name;i.style.cssText="width:90px;height:70px;object-fit:cover;border-radius:6px";return i}))};$("ms").onclick=()=>{setMode("student");render()};$("mg").onclick=()=>{setMode("general");render()};
+$("ac").onchange=()=>{$("ahome").value="";signupCountry();homeChips()};$("ahome").addEventListener("input",homeChips);$("ahome").addEventListener("focus",homeChips);
+signupCountry();searchCountry();listingCountry();homeChips();
+// live rates (blocked inside the preview, works once hosted)
+if(canEmbed)fetch("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json").then(r=>r.ok?r.json():Promise.reject()).then(j=>{if(j.usd&&j.usd.zmw>0){FX=j;showFee()}}).catch(()=>{});
+fetch("unis.json").then(r=>r.ok?r.json():Promise.reject()).then(j=>{DB=j;signupCountry();searchCountry();listingCountry();homeChips();
+ if(me){const c=$("fc").value,h=me.home||"";if(h&&townKey(h,c)){$("ft").value=h;$("fu").value=""}render()}}).catch(()=>say("The full university list could not load. A shorter Zambian list is shown."));
+
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{say("");tab(b.dataset.t);renderWanted()});
+$("demo").hidden=live;
+if(!live){document.querySelectorAll("[data-live]").forEach(x=>x.hidden=true);{const u=store.get("zsme",null);if(u&&!u.phone){$("an").value=u.name;if(C[u.country]){$("ac").value=u.country;signupCountry()}$("ar").value=u.role;$("auth").hidden=false;say("Please add your phone number to continue.")}else run(()=>enter(u))}}
+else{
+ $("vid").closest("label").hidden=true;
+ $("ph").closest("label").firstChild.textContent="Room photos (up to 3)";
+ auth.onAuthStateChanged(()=>{if(!signingUp&&!me)run(session)});
+}
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
