@@ -40,6 +40,18 @@ service cloud.firestore {
         && request.resource.data.price is int && request.resource.data.price > 0
         && (request.resource.data.rooms == null || (request.resource.data.rooms is int && request.resource.data.rooms >= 0));
       allow delete: if mine();
+
+      // Extra photos: anyone who may see the listing may see them.
+      match /photos/{photo} {
+        function listing() { return get(/databases/$(db)/documents/listings/$(id)).data; }
+        allow read: if signedIn() && (listing().owner == request.auth.uid
+          || (verified() && listing().approved == true && ('public' in listing().vis || role() == 'student')));
+        allow create: if verified() && listing().owner == request.auth.uid
+          && request.resource.data.owner == request.auth.uid
+          && request.resource.data.keys().hasOnly(['owner', 'data', 'n'])
+          && str(request.resource.data.data, 400000) && request.resource.data.n is int;
+        allow delete: if mine();
+      }
     }
 
     // Room requests carry phone numbers: only landlords you add to "verified" can read them.
@@ -108,11 +120,22 @@ service cloud.firestore {
       allow read: if mine();
       allow create: if verified()
         && request.resource.data.owner == request.auth.uid
-        && request.resource.data.keys().hasOnly(['owner', 'kind', 'amount', 'txn', 'name', 'whatsapp', 'created'])
+        && request.resource.data.keys().hasOnly(['owner', 'kind', 'amount', 'txn', 'method', 'name', 'whatsapp', 'created'])
         && request.resource.data.kind in ['pass', 'listing', 'featured', 'business', 'visit']
         && request.resource.data.amount is int
         && str(request.resource.data.txn, 40) && str(request.resource.data.name, 60)
         && str(request.resource.data.whatsapp, 16) && request.resource.data.created is int;
+    }
+
+    // Where money is sent. Only a person listed in "admins" (added in the console) can change it.
+    match /config/{name} {
+      allow read: if signedIn();
+      allow write: if verified() && name == 'payment'
+        && exists(/databases/$(db)/documents/admins/$(request.auth.uid))
+        && request.resource.data.keys().hasOnly(['mobileName', 'bank', 'accountName', 'accountNumber', 'branch']);
+    }
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
     }
 
     match /reports/{id} {
