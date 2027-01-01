@@ -54,6 +54,19 @@ service cloud.firestore {
       allow delete: if mine();
     }
 
+    // "Visit for me" requests: you read them in the console; a student sees only their own.
+    match /visits/{id} {
+      allow read, delete: if mine();
+      allow create: if verified()
+        && request.resource.data.owner == request.auth.uid
+        && id == request.auth.uid + '_' + request.resource.data.listing
+        && exists(/databases/$(db)/documents/listings/$(request.resource.data.listing))
+        && request.resource.data.keys().hasOnly(['owner', 'listing', 'listing_name', 'name', 'whatsapp', 'note', 'fee', 'created'])
+        && str(request.resource.data.name, 60) && str(request.resource.data.listing_name, 60)
+        && str(request.resource.data.whatsapp, 16) && str(request.resource.data.note, 160)
+        && request.resource.data.fee == 50 && request.resource.data.created is int;
+    }
+
     match /reports/{id} {
       allow create: if verified() && request.resource.data.by == request.auth.uid
         && str(request.resource.data.reason, 200) && str(request.resource.data.listing, 60);
