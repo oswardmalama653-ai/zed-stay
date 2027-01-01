@@ -45,7 +45,7 @@ section{margin-top:14px}p{margin:6px 0}
 <style>[hidden]{display:none!important}</style>
 </head>
 <body>
-<header><div class="wrap"><h1>ZED STAY</h1><p class="lead">Your room near campus. No agent fee.</p><p>Boarding houses, apartments, lodges and hotels in Zambia and beyond. Talk to the owner directly.</p></div></header>
+<header><div class="wrap"><h1>ZED STAY</h1><p class="lead">Your room near campus.</p><p>Boarding houses, apartments, lodges and hotels in Zambia and beyond. Get landlord contacts in our <a href="https://github.com/oswardmalama653-ai/zed-stay-flutter/releases/latest/download/zed-stay-arm64.apk" style="color:inherit">Android app</a>: 3 free, then K30 a month.</p></div></header>
 <main class="wrap">
 <div class="row"><span id="who" class="mute"></span><button id="out" hidden>Sign out</button></div>
 <p id="demo" hidden><span class="tag">Demo</span> Accounts and listings stay on this device. Nothing is sent or charged.</p>
@@ -154,7 +154,7 @@ section{margin-top:14px}p{margin:6px 0}
 <script>
 // ===== Firebase web settings (public identifiers; access is controlled by firestore.rules) =====
 const FIREBASE_CONFIG={apiKey:"AIzaSyBatlOVEEj815UPasrUJq1AhWM_0tG6jXU",authDomain:"zed-stay.firebaseapp.com",projectId:"zed-stay",storageBucket:"zed-stay.firebasestorage.app",messagingSenderId:"58768451823",appId:"1:58768451823:web:1769386718c9159c0b531a"};
-const FEE_ZMW=100;                        // membership price in kwacha
+const FEE_ZMW=100;                        // landlord membership per month, in kwacha
 // ==========================================================
 const $=id=>document.getElementById(id);
 const live=!!(FIREBASE_CONFIG&&window.firebase);
@@ -257,7 +257,7 @@ function card(l,own){
  if(own)c.append(el("span",live?(l.approved?"Approved":"Waiting for approval"):"On this device only","tag"));
  c.append(el("h3",l.name),el("div",money(l.price,cn)+" / "+l.per,"price"),el("p",[l.kind,l.area,l.town].filter(Boolean).join(" · ")),el("p",l.details,"mute"));
  const facts=el("div");[l.gender&&l.gender+" only",l.unlimited?"Many rooms available":l.rooms!=null?(l.rooms?l.rooms+(l.rooms===1?" empty room":" empty rooms"):"Full"):l.beds!=null&&l.beds+" bed spaces free",l.walk&&l.walk+" min walk",...(l.amen||[])].filter(Boolean).forEach(x=>facts.append(el("span",x,"chip")));c.append(facts);
- if(!l.sample)c.append(el("p","Phone / WhatsApp: "+l.whatsapp));
+
  if(/^https:\/\//i.test(l.video_url||""))c.append(link("Watch video",l.video_url));
  const r=el("div",null,"row");
  if(!own){const url=live?" "+location.origin+location.pathname:"";r.append(link("Share","https://wa.me/?text="+encodeURIComponent((l.sample?"[Example] ":"")+l.name+", "+l.town+": "+money(l.price,cn)+" per "+l.per+". Found on ZED STAY."+url)))}
@@ -273,8 +273,8 @@ function card(l,own){
    const u=el("button","Update empty rooms");u.onclick=()=>{const v=n.value===""?NaN:Math.round(+n.value);if(!(v>=0&&v<=5000))return say("Enter a number of rooms from 0 to 5000.");run(async()=>{if(live){await db.collection("listings").doc(l.id).update({rooms:v,unlimited:false});await load()}else{mem=mem.map(x=>x.id===l.id?{...x,rooms:v,unlimited:false}:x);if(!store.set("zs2",mem))return say("This browser could not save the change.");rows=[...mem,...samples];render()}say("Empty rooms updated.")})};
    if(live){const pi=el("input");pi.type="number";pi.min=1;pi.value=l.price;pi.style.width="110px";pi.setAttribute("aria-label","Price of "+l.name);const pb=el("button","Update price");pb.onclick=()=>{const v=Math.round(+pi.value);if(!(v>0))return say("Enter a price above 0.");run(async()=>{await db.collection("listings").doc(l.id).update({price:v});await load();say("Price updated.")})};r.append(pi,pb)}
    c.append(el("p","Visible to: "+(l.vis||["students"]).map(v=>v==="public"?"everyone else":"students").join(" and "),"mute"));r.append(n,u)}
-  if(own){const b=el("button","Delete");let sure=false;b.onclick=()=>{if(!sure){sure=true;b.textContent="Tap again to delete";return}run(async()=>{if(live){await db.collection("listings").doc(l.id).delete()}else{mem=mem.filter(x=>x.id!==l.id);store.set("zs2",mem);delete memMedia[l.id];await idb("readwrite",s=>s.delete(l.id)).catch(()=>{})}await load()})};r.append(b)}
-  else r.append(link("WhatsApp owner","https://wa.me/"+l.whatsapp.replace(/\D/g,"")+"?text="+encodeURIComponent("Hello, I saw "+l.name+" on ZED STAY ("+money(l.price,cn)+" per "+l.per+"). Is it still available?")));
+  if(own){const b=el("button","Delete");let sure=false;b.onclick=()=>{if(!sure){sure=true;b.textContent="Tap again to delete";return}run(async()=>{if(live){await db.collection("contacts").doc(l.id).delete();await db.collection("listings").doc(l.id).delete()}else{mem=mem.filter(x=>x.id!==l.id);store.set("zs2",mem);delete memMedia[l.id];await idb("readwrite",s=>s.delete(l.id)).catch(()=>{})}await load()})};r.append(b)}
+  else r.append(link("Get contact in the app","https://github.com/oswardmalama653-ai/zed-stay-flutter/releases/latest/download/zed-stay-arm64.apk"));
  }
  if(live&&!own&&!l.sample){const b=el("button","Report");b.onclick=()=>{const i=el("input");i.maxLength=200;i.placeholder="What is wrong?";i.setAttribute("aria-label","What is wrong with "+l.name);const go=el("button","Send report");go.onclick=()=>run(async()=>{const why=i.value.trim();if(!why)return say("Write what is wrong first.");await db.collection("reports").add({listing:l.id,by:me.id,reason:why,created:Date.now()});i.remove();go.remove();say("Report sent. Thank you.")});b.replaceWith(i,go)};r.append(b)}
  c.append(r);return c;
@@ -322,10 +322,7 @@ function render(){
  $("area").textContent="Showing: "+q;$("hotels").replaceChildren(...mapLinks("hotels and lodges near "+(area||"me")));$("maps").replaceChildren(...mapLinks(q));
  if(canEmbed&&area){const src="https://www.google.com/maps?q="+enc(q)+"&output=embed";if($("frame").src!==src)$("frame").src=src}$("frame").hidden=!(canEmbed&&area);
  const owners=show.filter(l=>!l.sample);
- $("owners").replaceChildren(...(owners.length?owners.map(l=>{const o=el("article"),ph=l.phone||l.whatsapp,r=el("div",null,"row");
-  o.append(el("h3",l.owner_name||"Property owner"),el("p",l.name+" · "+l.town),el("div",ph,"price"));
-  const cp=el("button","Copy number");cp.onclick=()=>{const fail=()=>say("Select the number and copy it: "+ph);navigator.clipboard?navigator.clipboard.writeText(ph).then(()=>cp.textContent="Copied",fail):fail()};
-  r.append(link("Call","tel:"+ph),link("WhatsApp","https://wa.me/"+l.whatsapp.replace(/\D/g,"")),cp);o.append(r);return o}):[el("p","No real owners match this search yet. Example listings have no phone numbers.","mute")]));
+ $("owners").replaceChildren(el("p","Landlord contacts are in the Android app: 3 free, then K30 a month.","mute"),link("Download the app","https://github.com/oswardmalama653-ai/zed-stay-flutter/releases/latest/download/zed-stay-arm64.apk"));
  const mine=me?(live?rows:mem).filter(l=>l.owner===me.id):[];
  $("mine").replaceChildren(...(mine.length?mine.map(l=>card(l,1)):[el("p","You have not uploaded a property yet.","mute")]));
 }
@@ -380,7 +377,7 @@ $("vout").onclick=()=>run(async()=>{await auth.signOut();$("vbox").hidden=true;$
 $("more").onclick=()=>{page+=40;run(load)};
 $("del").onclick=()=>run(async()=>{const u=auth.currentUser,pw=$("dpw").value;if(!pw)return say("Type your password to confirm.");
  await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,pw));
- for(const n of ["listings","requests","visits"])for(const d of (await db.collection(n).where("owner","==",u.uid).get()).docs)await db.collection(n).doc(d.id).delete();
+ for(const n of ["contacts","listings","requests","visits"])for(const d of (await db.collection(n).where("owner","==",u.uid).get()).docs)await db.collection(n).doc(d.id).delete();
  await db.collection("profiles").doc(u.uid).delete();await u.delete();rows=[];wants=[];$("dpw").value="";$("af").reset();await enter(null);say("Your account was deleted.")});
 $("si").onclick=()=>run(async()=>{await auth.signInWithEmailAndPassword($("ae").value.trim(),$("ap").value);await session()});
 $("rp").onclick=()=>run(async()=>{const em=$("ae").value.trim();if(!em)return say("Type your email first.");await auth.sendPasswordResetEmail(em);say("If that email has an account, a reset link has been sent.")});
@@ -407,7 +404,10 @@ $("lf").onsubmit=e=>{e.preventDefault();$("save").disabled=true;run(async()=>{
   const pics=shots.slice(0,3).map(s=>{const t=document.createElement("canvas"),k=Math.min(1,640/Math.max(s.width,s.height));t.width=s.width*k;t.height=s.height*k;t.getContext("2d").drawImage(s,0,0,t.width,t.height);return t.toDataURL("image/jpeg",.6)});
   if(pics.join("").length>700000)return say("Those photos are too large. Choose fewer.");
   delete l.photo;
-  await db.collection("listings").add({...l,photos:pics,owner:me.id,approved:false,created:Date.now()});
+  const {phone,whatsapp,...pub}=l,ref=db.collection("listings").doc(),bt=db.batch();
+  bt.set(ref,{...pub,photos:pics,owner:me.id,approved:false,created:Date.now()});
+  bt.set(db.collection("contacts").doc(ref.id),{owner:me.id,phone,whatsapp});
+  await bt.commit();
  }else{
   const id=Date.now();
   if(shots.length||video){const m={photos:shots.map(s=>s.toDataURL("image/jpeg",.7)),video};l.media=true;
