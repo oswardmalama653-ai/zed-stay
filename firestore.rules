@@ -21,6 +21,14 @@ service cloud.firestore {
       allow create: if verified() && role() == 'landlord'
         && request.resource.data.owner == request.auth.uid
         && request.resource.data.approved == false
+        // "checked" and "featured" are left out on purpose: only you can add them in the console
+        && request.resource.data.keys().hasOnly(['name', 'kind', 'owner', 'owner_name', 'phone', 'uni', 'town',
+          'country', 'area', 'price', 'per', 'whatsapp', 'details', 'lat', 'lng', 'gender', 'rooms', 'unlimited',
+          'vis', 'walk', 'amen', 'video_url', 'photos', 'approved', 'created'])
+        && str(request.resource.data.town, 60) && str(request.resource.data.area, 60)
+        && str(request.resource.data.uni, 120) && str(request.resource.data.kind, 30)
+        && request.resource.data.amen is list
+        && (request.resource.data.walk == null || request.resource.data.walk is number)
         && request.resource.data.vis is list
         && str(request.resource.data.name, 60)
         && str(request.resource.data.details, 300)
