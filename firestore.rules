@@ -22,7 +22,7 @@ service cloud.firestore {
         && request.resource.data.owner == request.auth.uid
         && request.resource.data.approved == false
         // "checked" and "featured" are left out on purpose: only you can add them in the console
-        && request.resource.data.keys().hasOnly(['name', 'kind', 'owner', 'owner_name', 'phone', 'uni', 'town',
+        && request.resource.data.keys().hasOnly(['name', 'kind', 'owner', 'owner_name', 'uni', 'town',
           'country', 'area', 'price', 'per', 'details', 'lat', 'lng', 'gender', 'rooms', 'unlimited',
           'vis', 'walk', 'amen', 'video_url', 'photos', 'approved', 'created'])
         && str(request.resource.data.town, 60) && str(request.resource.data.area, 60)
@@ -116,7 +116,14 @@ service cloud.firestore {
     }
 
     // "I have paid" notes for you to check. Nobody can change them from the app.
+    // One record per transaction ID, so the same payment cannot be claimed twice.
+    match /txns/{key} {
+      allow create: if verified() && request.resource.data.keys().hasOnly(['owner'])
+        && request.resource.data.owner == request.auth.uid;
+    }
+
     match /payments/{id} {
+      function txnKey() { return request.resource.data.txn.upper().replace('[^A-Z0-9]', ''); }
       allow read: if mine();
       allow create: if verified()
         && request.resource.data.owner == request.auth.uid
@@ -124,6 +131,9 @@ service cloud.firestore {
         && request.resource.data.kind in ['pass', 'listing', 'featured', 'business', 'visit']
         && request.resource.data.amount is int
         && str(request.resource.data.txn, 40) && str(request.resource.data.name, 60)
+        && txnKey().size() >= 6
+        && !exists(/databases/$(db)/documents/txns/$(txnKey()))
+        && getAfter(/databases/$(db)/documents/txns/$(txnKey())).data.owner == request.auth.uid
         && str(request.resource.data.whatsapp, 16) && request.resource.data.created is int;
     }
 
@@ -132,7 +142,7 @@ service cloud.firestore {
       allow read: if signedIn();
       allow write: if verified() && name == 'payment'
         && exists(/databases/$(db)/documents/admins/$(request.auth.uid))
-        && request.resource.data.keys().hasOnly(['mobileName', 'bank', 'accountName', 'accountNumber', 'branch']);
+        && request.resource.data.keys().hasOnly(['mobileName', 'network', 'bank', 'accountName', 'accountNumber', 'branch']);
     }
     match /admins/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
