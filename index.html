@@ -154,7 +154,7 @@ section{margin-top:14px}p{margin:6px 0}
 <script>
 // ===== Firebase web settings (public identifiers; access is controlled by firestore.rules) =====
 const FIREBASE_CONFIG={apiKey:"AIzaSyBatlOVEEj815UPasrUJq1AhWM_0tG6jXU",authDomain:"zed-stay.firebaseapp.com",projectId:"zed-stay",storageBucket:"zed-stay.firebasestorage.app",messagingSenderId:"58768451823",appId:"1:58768451823:web:1769386718c9159c0b531a"};
-const FEE_USD=30;                         // membership price; shown in local currency too
+const FEE_ZMW=100;                        // membership price in kwacha
 // ==========================================================
 const $=id=>document.getElementById(id);
 const live=!!(FIREBASE_CONFIG&&window.firebase);
@@ -174,9 +174,10 @@ const num=(v,cn)=>{const [dial,,len]=C[cn];let d=v.replace(/[\s().-]/g,"");if(d.
 // units per 1 US dollar. Snapshot used in the preview; a hosted site refreshes it daily.
 let FX={date:"2027-01-01",usd:{zmw:22.5212,bwp:14.6119,cny:6.6664,ghs:11.5899,inr:93.6682,kes:130.03,mwk:1733.99,nad:18.0617,ngn:1388.62,zar:18.0617,tzs:2820.67,try:51.836,ugx:4341.37,gbp:0.78948,usd:1}};
 function feeText(cn){
- const base="US$"+FEE_USD;if(cn==="Other country")return base;
- const code=cn==="Zambia"?"zmw":C[cn][1].toLowerCase(),rate=FX.usd[code];if(!rate||code==="usd")return base;
- return base+" ≈ "+money(Math.round(FEE_USD*rate),cn)}
+ const usd=FEE_ZMW/FX.usd.zmw,base="K"+FEE_ZMW+" (about US$"+usd.toFixed(2);
+ if(cn==="Other country"||cn==="Zambia")return base+")";
+ const code=C[cn][1].toLowerCase(),rate=FX.usd[code];if(!rate||code==="usd")return base+")";
+ return base+", about "+money(Math.round(usd*rate),cn)+")"}
 function showFee(){
  const cn=me&&C[me.country]?me.country:$("ac").value,code=cn==="Other country"?"usd":cn==="Zambia"?"zmw":C[cn][1].toLowerCase();
  const note=code==="usd"?"":" Exchange rate of "+FX.date+"; it changes daily.";
