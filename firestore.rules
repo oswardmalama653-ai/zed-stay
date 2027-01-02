@@ -177,7 +177,7 @@ service cloud.firestore {
       allow create: if verified()
         && request.resource.data.owner == request.auth.uid
         && request.resource.data.keys().hasOnly(['owner', 'kind', 'amount', 'txn', 'method', 'name', 'whatsapp', 'created'])
-        && request.resource.data.kind in ['pass', 'listing', 'featured', 'business', 'visit']
+        && request.resource.data.kind in ['pass', 'listing', 'featured', 'business', 'visit', 'verify']
         && request.resource.data.amount is int
         && str(request.resource.data.txn, 40) && str(request.resource.data.name, 60)
         && txnKey().size() >= 6
